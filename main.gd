@@ -36,12 +36,14 @@ var paused = false
 var web = OS.has_feature("web")
 var active_limit = 320
 var captured = false
+var skip_motion = false
 
 func pause_game(value):
 	paused = value
 	get_tree().paused = value
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if value else Input.MOUSE_MODE_CAPTURED
 	captured = false
+	skip_motion = web
 
 var smoke_tex = GradientTexture2D.new()
 
@@ -95,11 +97,18 @@ func _ready():
 	env.fog_density = 0.006
 	env.fog_light_color = Color("ffd8b8")
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	if web:
+		sky.sky_horizon_color = Color("a6c4d5")
+		sky.sky_curve = .38
+		env.fog_density = .0024
+		env.fog_light_color = Color("95acbd")
+		env.ambient_light_energy = .46
+		env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	cam.environment = env
 	var sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-36,-43,0)
 	sun.light_color = Color("ffe1b0")
-	sun.light_energy = 2.15
+	sun.light_energy = .84 if web else 2.15
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 72 if web else 108
 	add_child(sun)
@@ -445,6 +454,9 @@ func _input(e):
 			KEY_E: if not paused: strike(false)
 	if paused or bench>=0: return
 	if e is InputEventMouseMotion:
+		if skip_motion:
+			skip_motion = false
+			return
 		yaw -= e.relative.x*.0023
 		pitch = clamp(pitch-e.relative.y*.0023,-1.39,1.35)
 	if e is InputEventMouseButton and e.pressed:
