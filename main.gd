@@ -33,6 +33,16 @@ var cube = BoxMesh.new()
 var dot_mesh = SphereMesh.new()
 var quality = 1.0
 var paused = false
+var web = OS.has_feature("web")
+var active_limit = 320
+var captured = false
+
+func pause_game(value):
+	paused = value
+	get_tree().paused = value
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if value else Input.MOUSE_MODE_CAPTURED
+	captured = false
+
 var smoke_tex = GradientTexture2D.new()
 
 func mat(code):
@@ -65,6 +75,7 @@ func _ready():
 	hero.process_mode = Node.PROCESS_MODE_PAUSABLE
 	seed(741)
 	Engine.max_fps = 60
+	if web: active_limit = 160
 	dot_mesh.height = 1
 	dot_mesh.radius = 0.5
 	dot_mesh.radial_segments = 16
@@ -90,7 +101,7 @@ func _ready():
 	sun.light_color = Color("ffe1b0")
 	sun.light_energy = 2.15
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 108
+	sun.directional_shadow_max_distance = 72 if web else 108
 	add_child(sun)
 	smoke_tex.width = 64
 	smoke_tex.height = 64
@@ -106,7 +117,11 @@ func _ready():
 	cam.fov = 69
 	ui()
 	audio()
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if web:
+		_process(0.0)
+		pause_game(true)
+	else:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if "--controls" in OS.get_cmdline_user_args(): controls_test()
 	if "--stress" in OS.get_cmdline_user_args(): bench = 0
 	if "--test" in OS.get_cmdline_user_args(): test()
@@ -294,7 +309,7 @@ func puff(p):
 	cloud.position = p
 	add_child(cloud)
 	dust.append(cloud)
-	if dust.size()>90: dust.pop_front().queue_free()
+	if dust.size()>(48 if web else 90): dust.pop_front().queue_free()
 
 func fracture_mesh():
 	# Different skewed corners give chunks chipped silhouettes. Simple colliders
@@ -314,7 +329,7 @@ func rubble(p,dir):
 	if shards.is_empty():
 		for i in 9: shards.append(fracture_mesh())
 	for j in 3:
-		if debris.size()>=320:
+		if debris.size()>=active_limit:
 			var old = debris.pop_front()
 			if is_instance_valid(old): old.queue_free()
 		var b = RigidBody3D.new()
@@ -405,14 +420,16 @@ func strike(big):
 	arms[1].rotation.x = 1.65
 
 func _input(e):
+	if web and paused:
+		if (e is InputEventMouseButton and e.pressed and e.button_index==1) or (e is InputEventKey and e.pressed and e.keycode==KEY_ENTER):
+			pause_game(false)
+		return
 	if e is InputEventKey and e.pressed and not e.echo:
 		if paused and e.keycode!=KEY_ESCAPE: return
 		if bench>=0 and e.keycode not in [KEY_ESCAPE,KEY_R]: return
 		match e.keycode:
 			KEY_ESCAPE:
-				paused = not paused
-				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if paused else Input.MOUSE_MODE_CAPTURED
-				get_tree().paused = paused
+				pause_game(not paused)
 				return
 			KEY_R: get_tree().reload_current_scene()
 			KEY_F:
@@ -543,8 +560,11 @@ func simulate(dt):
 			cloud.queue_free()
 
 func _process(dt):
+	if web and not paused:
+		if Input.mouse_mode==Input.MOUSE_MODE_CAPTURED: captured = true
+		elif captured: pause_game(true)
 	if paused:
-		message.text = "PAUSED     /     Esc to resume"
+		message.text = "CLICK TO FLY     /     Mouse to look" if web else "PAUSED     /     Esc to resume"
 		return
 	clock += dt
 	cooldown = max(0,cooldown-dt)
@@ -559,7 +579,7 @@ func _process(dt):
 	var fps = Engine.get_frames_per_second()
 	if Engine.get_process_frames()%60==0 and clock>2:
 		quality = clamp(quality+(-.08 if fps<48 else (.025 if fps>=58 else 0.0)),.62,1.0)
-	var scale_target = min(1.0,1920.0/max(1,get_window().size.x))*quality
+	var scale_target = min(1.0,(1440.0 if web else 1920.0)/max(1,get_window().size.x))*quality
 	if abs(get_viewport().scaling_3d_scale-scale_target)>.005:
 		get_viewport().scaling_3d_scale = scale_target
 	status.text = "PORT MERIDIAN    /    %s     •     %d km/h     •     %d FPS" % ["FLIGHT" if fly else "GROUND",hero.velocity.length()*3.6,fps]

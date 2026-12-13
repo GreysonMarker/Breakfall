@@ -1,5 +1,8 @@
 # Breakfall • Port Meridian
 
+**[Play Breakfall in your browser](https://greysonmarker.github.io/Breakfall/)** · Click inside the game to capture the mouse. Press Esc to pause and click to resume. Use a keyboard and mouse or trackpad.
+
+
 An original third-person destruction sandbox. This is an early playable prototype for the M4 MacBook Air with 16 GB of unified memory. All buildings, the hero, sound effects, and the city are generated locally. No network connection is needed to play.
 
 ## Launch
@@ -31,7 +34,7 @@ Press R, then B. The camera tracks three building collapses. The first two secon
 
 ## Scope
 
-Six playable towers contain 360 structural sections. The distant skyline is scenery. Columns carry vertical loads and a floor can extend one bay beyond support. Detached sections fall on simplified trajectories, then split into rigid pieces. The last 320 pieces simulate collisions and can sleep. Static fragments remain until reset. Building damage lasts for the session. No save file, enemies, or missions yet.
+Six playable towers contain 360 structural sections. The distant skyline is scenery. Columns carry vertical loads and a floor can extend one bay beyond support. Detached sections fall on simplified trajectories, then split into rigid pieces. The last 320 pieces on Mac or 160 in the browser simulate collisions and can sleep. Static fragments remain until reset. Building damage lasts for the session. No save file, enemies, or missions yet.
 
 ## Checks
 
